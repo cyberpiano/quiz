@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Question & Grading Setup</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(160deg, #0a0a0f 0%, #0d1117 40%, #1a0a0a 100%); min-height: 100vh; }
+        .card-glow { box-shadow: 0 0 60px rgba(239, 68, 68, 0.05), 0 20px 60px rgba(0,0,0,0.5); }
+        .input-focus:focus { box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15); }
+        .btn-shine { position: relative; overflow: hidden; }
+        .btn-shine::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(to right, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
+            transform: rotate(30deg);
+            transition: all 0.6s;
+        }
+        .btn-shine:hover::after { left: 100%; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in { animation: fadeInUp 0.5s ease-out forwards; }
+    </style>
+    <script>
+        if (!sessionStorage.getItem("admin_token")) {
+            window.location.href = "admin-login.html";
+        }
+        function logoutAdmin() {
+            sessionStorage.removeItem("admin_token");
+            sessionStorage.removeItem("admin_username");
+            window.location.href = "admin-login.html";
+        }
+    </script>
+</head>
+<body class="text-gray-100 min-h-screen">
+
+    <div class="max-w-5xl mx-auto p-4 sm:p-8 animate-in">
+        <header class="mb-8 border-b border-gray-800/60 pb-6 flex justify-between items-center bg-gray-900/40 p-6 rounded-2xl border border-gray-800/50 backdrop-blur-xl card-glow mt-4">
+            <div>
+                <h1 class="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-red-500 to-rose-400 bg-clip-text text-transparent">Admin Dashboard</h1>
+                <p class="text-gray-500 text-sm mt-1">Configure questions, manage whitelist, and automate grading.</p>
+            </div>
+            <button onclick="logoutAdmin()" class="bg-gray-800/80 hover:bg-red-600/90 border border-gray-700/50 px-5 py-2.5 rounded-xl text-sm font-semibold transition-all duration-200 text-white shadow-lg hover:shadow-red-900/30 group">
+                <i class="fa-solid fa-right-from-bracket mr-2 group-hover:-translate-x-1 transition-transform"></i>Logout
+            </button>
+        </header>
+
+        <!-- Tabs Navigation -->
+        <div class="flex flex-wrap space-x-2 border-b border-gray-800/60 mb-8">
+            <button onclick="switchTab('exam-builder')" id="tab-btn-exam-builder" class="px-6 py-3 font-semibold text-sm rounded-t-xl bg-gray-900/80 text-amber-500 border-t border-l border-r border-gray-700/50 transition-all duration-200 shadow-[0_-4px_15px_rgba(245,158,11,0.05)]">
+                <i class="fa-solid fa-hammer mr-2"></i>Exam Builder
+            </button>
+            <button onclick="switchTab('students-dir')" id="tab-btn-students-dir" class="px-6 py-3 font-semibold text-sm rounded-t-xl hover:bg-gray-800/50 text-gray-400 border-t border-l border-r border-transparent transition-all duration-200">
+                <i class="fa-solid fa-users-gear mr-2"></i>Students Directory
+            </button>
+            <button onclick="switchTab('live-sessions')" id="tab-btn-live-sessions" class="px-6 py-3 font-semibold text-sm rounded-t-xl hover:bg-gray-800/50 text-gray-400 border-t border-l border-r border-transparent transition-all duration-200">
+                <i class="fa-solid fa-chart-line mr-2"></i>Live Sessions & Results
+            </button>
+        </div>
+
+        <!-- Exam Builder Tab -->
+        <div id="tab-exam-builder" class="block">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <!-- Student Whitelist Enrollment -->
+            <div class="bg-gray-900/80 backdrop-blur-xl p-6 sm:p-8 rounded-2xl border border-gray-800/60 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-600 to-teal-500"></div>
+                <h3 class="text-xl font-bold mb-6 text-emerald-400 tracking-tight"><i class="fa-solid fa-users mr-3"></i>Student Whitelist</h3>
+                <form id="whitelistForm" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Student Index</label>
+                        <input type="text" id="whitelistIndex" required placeholder="e.g., 109345" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500/50 transition-all duration-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Assigned Password</label>
+                        <input type="text" id="whitelistPass" required placeholder="Student Password" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500/50 transition-all duration-200">
+                    </div>
+                    <button type="submit" class="btn-shine w-full bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-teal-500 hover:to-emerald-400 text-white font-bold py-3.5 px-4 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-emerald-900/30 mt-4 tracking-wide">
+                        Enroll Student
+                    </button>
+                </form>
+            </div>
+
+            <!-- Exam Configuration Settings -->
+            <div class="bg-gray-900/80 backdrop-blur-xl p-6 sm:p-8 rounded-2xl border border-gray-800/60 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 to-indigo-500"></div>
+                <h3 class="text-xl font-bold mb-6 text-gray-200 tracking-tight"><i class="fa-solid fa-calendar-check text-blue-400 mr-3"></i>Schedule & Grading Controls</h3>
+                <form id="configForm" class="space-y-5">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Target Course Code</label>
+                        <input type="text" id="configCourseCode" required placeholder="e.g., INF302" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-all duration-200">
+                    </div>
+                    <div class="grid grid-cols-2 gap-5 mt-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Start Date & Time</label>
+                            <input type="datetime-local" id="examStartTime" required class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-all duration-200">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Duration (Mins)</label>
+                            <input type="number" id="examDuration" required placeholder="e.g., 30" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-all duration-200">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-5">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Total Base Marks</label>
+                            <input type="number" id="totalBaseMarks" required placeholder="e.g., 50" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-all duration-200">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Questions to Serve</label>
+                            <input type="number" id="numberOfQuestions" required placeholder="e.g., 20" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-blue-500/50 transition-all duration-200">
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-3 bg-gray-950/50 p-3 rounded-lg border border-gray-800/50"><i class="fa-solid fa-info-circle mr-2 text-blue-500"></i>Questions will be randomly selected from the pool up to the serve amount.</p>
+                    <button type="submit" class="btn-shine w-full bg-gradient-to-r from-blue-600 to-indigo-500 hover:from-indigo-500 hover:to-blue-500 text-white font-bold py-3.5 px-4 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-blue-900/30 mt-5 tracking-wide">
+                        Schedule Exam & Save Config
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Add Question Entry -->
+        <div class="bg-gray-900/80 backdrop-blur-xl p-6 sm:p-8 rounded-2xl border border-gray-800/60 shadow-xl relative overflow-hidden mb-8">
+            <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-600 to-orange-500"></div>
+            <h3 class="text-xl font-bold mb-6 text-amber-400 tracking-tight"><i class="fa-solid fa-circle-plus mr-3"></i>Insert Page Question</h3>
+            <form id="questionForm" class="space-y-5">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Target Course Code</label>
+                    <input type="text" id="questionCourseCode" required placeholder="e.g., INF302" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Question Prompt</label>
+                    <textarea id="questionPrompt" rows="3" required placeholder="Type the question here..." class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200 resize-none"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 bg-gray-950/30 p-5 rounded-xl border border-gray-800/40">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-2"><span class="bg-gray-800 text-gray-300 px-2 py-0.5 rounded text-[10px] mr-2">A</span> Option A</label>
+                        <input type="text" id="optA" required class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-2"><span class="bg-gray-800 text-gray-300 px-2 py-0.5 rounded text-[10px] mr-2">B</span> Option B</label>
+                        <input type="text" id="optB" required class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-2"><span class="bg-gray-800 text-gray-300 px-2 py-0.5 rounded text-[10px] mr-2">C</span> Option C</label>
+                        <input type="text" id="optC" required class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-400 mb-2"><span class="bg-gray-800 text-gray-300 px-2 py-0.5 rounded text-[10px] mr-2">D</span> Option D</label>
+                        <input type="text" id="optD" required class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pt-3">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Correct Choice</label>
+                        <select id="correctOption" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200 appearance-none">
+                            <option value="A">Option A</option>
+                            <option value="B">Option B</option>
+                            <option value="C">Option C</option>
+                            <option value="D">Option D</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Marks Value</label>
+                        <input type="number" id="questionMark" required placeholder="e.g., 2" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200">
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-shine w-full bg-gradient-to-r from-amber-600 to-orange-500 hover:from-orange-500 hover:to-amber-500 text-white font-bold py-3.5 px-4 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-amber-900/30 mt-6 tracking-wide">
+                    Commit Question to Exam Pool
+                </button>
+            </form>
+        </div>
+        </div> <!-- End Exam Builder Tab -->
+
+        <!-- Students Directory Tab -->
+        <div id="tab-students-dir" class="hidden">
+            <div class="bg-gray-900/80 backdrop-blur-xl p-6 sm:p-8 rounded-2xl border border-gray-800/60 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+                <h3 class="text-xl font-bold mb-8 text-emerald-400 tracking-tight"><i class="fa-solid fa-list mr-3"></i>Enrolled Students Roster</h3>
+                <div class="overflow-x-auto rounded-xl border border-gray-800/50 shadow-inner bg-gray-950/30">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-900/80 border-b border-gray-800/60 text-gray-400">
+                                <th class="p-4 text-xs font-bold uppercase tracking-wider">Student Index</th>
+                                <th class="p-4 text-xs font-bold uppercase tracking-wider">Password</th>
+                                <th class="p-4 text-xs font-bold uppercase tracking-wider text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody" class="divide-y divide-gray-800/40">
+                            <tr>
+                                <td colspan="3" class="p-8 text-center text-gray-500 text-sm">
+                                    <i class="fa-solid fa-circle-notch fa-spin text-emerald-500/50 mb-3 text-2xl block"></i>
+                                    Loading students...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        </div>
+
+        <!-- Live Sessions Tab -->
+        <div id="tab-live-sessions" class="hidden">
+            <div class="bg-gray-900/80 backdrop-blur-xl p-6 sm:p-8 rounded-2xl border border-gray-800/60 shadow-xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-400"></div>
+                <h3 class="text-xl font-bold mb-8 text-blue-400 tracking-tight"><i class="fa-solid fa-chart-line mr-3"></i>Live Exam Sessions</h3>
+                <div class="overflow-x-auto rounded-xl border border-gray-800/50 shadow-inner bg-gray-950/30">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-900/80 border-b border-gray-800/60 text-gray-400">
+                                <th class="p-4 text-xs font-bold uppercase tracking-wider">Student Index</th>
+                                <th class="p-4 text-xs font-bold uppercase tracking-wider">Status</th>
+                                <th class="p-4 text-xs font-bold uppercase tracking-wider">Score</th>
+                                <th class="p-4 text-xs font-bold uppercase tracking-wider text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sessionsTableBody" class="divide-y divide-gray-800/40">
+                            <tr>
+                                <td colspan="4" class="p-8 text-center text-gray-500 text-sm">
+                                    <i class="fa-solid fa-circle-notch fa-spin text-blue-500/50 mb-3 text-2xl block"></i>
+                                    Loading sessions...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Session Details Modal -->
+        <div id="sessionDetailsModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
+            <div class="bg-gray-900/90 border border-gray-700/50 rounded-2xl p-6 sm:p-8 w-full max-w-3xl max-h-[90vh] overflow-y-auto shadow-[0_0_50px_rgba(59,130,246,0.1)] relative">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-500 to-indigo-500"></div>
+                <div class="flex justify-between items-center mb-8 border-b border-gray-800/60 pb-6">
+                    <h3 class="text-2xl font-bold text-blue-400 tracking-tight">Session Diagnostics: <span id="detailStudentIndex" class="text-white ml-2"></span></h3>
+                    <button onclick="closeDetailsModal()" class="text-gray-500 hover:text-white bg-gray-900/50 hover:bg-gray-800 w-10 h-10 rounded-full flex items-center justify-center transition-all duration-200"><i class="fa-solid fa-xmark text-xl"></i></button>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
+                    <div class="col-span-1">
+                        <p class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-3"><i class="fa-solid fa-camera mr-2 text-blue-500"></i>Identity Verification</p>
+                        <div class="bg-black rounded-xl border border-gray-800/80 aspect-square flex items-center justify-center overflow-hidden shadow-inner relative group">
+                            <img id="detailVerificationImg" src="" alt="Verification" class="w-full h-full object-cover hidden transition-transform duration-500 group-hover:scale-110">
+                            <span id="detailImgPlaceholder" class="text-gray-500 text-xs text-center p-4 flex flex-col items-center">
+                                <i class="fa-solid fa-image opacity-50 text-2xl mb-2"></i>No image captured
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col-span-2 space-y-5">
+                        <div class="bg-gray-950/50 p-6 rounded-xl border border-gray-800/60 shadow-inner relative overflow-hidden">
+                            <div class="absolute left-0 top-0 w-1 h-full bg-amber-500"></div>
+                            <p class="text-xs font-bold uppercase tracking-widest text-gray-500 mb-2">Final Weighted Score</p>
+                            <p class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-400 tracking-tighter" id="detailScore"></p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-5">
+                            <div class="bg-gray-950/50 p-5 rounded-xl border border-gray-800/60 shadow-inner">
+                                <p class="text-xs font-bold uppercase tracking-widest text-gray-500 mb-2">Status</p>
+                                <p class="text-xl font-bold text-white tracking-tight" id="detailStatus"></p>
+                            </div>
+                            <div class="bg-gray-950/50 p-5 rounded-xl border border-gray-800/60 shadow-inner">
+                                <p class="text-xs font-bold uppercase tracking-widest text-gray-500 mb-2">Context Losses</p>
+                                <p class="text-xl font-bold text-red-500 flex items-center"><i class="fa-solid fa-triangle-exclamation mr-2 text-sm opacity-80"></i><span id="detailFriction"></span></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <h4 class="text-xl font-bold text-gray-200 mb-6 border-b border-gray-800/60 pb-4 tracking-tight"><i class="fa-solid fa-list-check mr-3 text-emerald-500"></i>Detailed Event Log</h4>
+                <div id="detailAnswersContainer" class="space-y-5">
+                    <!-- Answers injected here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Modal (Hidden by default) -->
+        <div id="editStudentModal" class="hidden fixed inset-0 bg-black/90 backdrop-blur-md flex items-center justify-center z-50 p-4">
+            <div class="bg-gray-900/90 border border-gray-700/50 rounded-2xl p-6 sm:p-8 w-full max-w-sm shadow-[0_0_50px_rgba(16,185,129,0.1)] relative">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 to-teal-400"></div>
+                <div class="flex items-center space-x-3 mb-6">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-900/30 text-emerald-500 flex items-center justify-center border border-emerald-500/20">
+                        <i class="fa-solid fa-pen text-lg"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white tracking-tight">Edit Student</h3>
+                </div>
+                <form id="editStudentForm" class="space-y-5">
+                    <input type="hidden" id="editOldIndex">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Student Index</label>
+                        <input type="text" id="editNewIndex" required class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500/50 transition-all duration-200">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Password</label>
+                        <input type="text" id="editNewPass" required class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500/50 transition-all duration-200">
+                    </div>
+                    <div class="flex space-x-3 pt-3">
+                        <button type="button" onclick="closeEditModal()" class="w-1/2 bg-gray-800/80 hover:bg-gray-700 text-white font-bold py-3.5 rounded-xl transition-all duration-200">Cancel</button>
+                        <button type="submit" class="btn-shine w-1/2 bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-teal-500 hover:to-emerald-400 text-white font-bold py-3.5 rounded-xl transition-all duration-200 shadow-lg shadow-emerald-900/30 transform active:scale-[0.98]">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Global Custom Modal -->
+        <div id="customModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-gray-900 border border-gray-700 rounded-xl p-6 w-full max-w-sm shadow-2xl transform transition-all scale-95 opacity-0 duration-200" id="customModalContent">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center" id="customModalIconBox">
+                        <i id="customModalIcon" class="fa-solid fa-circle-info text-lg"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white" id="customModalTitle">Notification</h3>
+                </div>
+                <p class="text-gray-400 text-sm mb-6" id="customModalMessage">Message goes here.</p>
+                <div class="flex space-x-3 justify-end" id="customModalActions"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getAuth } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getFirestore, doc, setDoc, addDoc, collection, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAS-S60eKcbJ6jX4kRpfCkaQS1cgZ1TSIo",
+            authDomain: "quiz-94d36.firebaseapp.com",
+            projectId: "quiz-94d36",
+            storageBucket: "quiz-94d36.firebasestorage.app",
+            messagingSenderId: "1094916728902",
+            appId: "1:1094916728902:web:dc0c27d25eba55e8210247",
+            measurementId: "G-JHVJSS4KQ6"
+        };
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        // Modal Utility
+        window.showModal = function(title, message, type = 'info', onConfirm = null) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('customModal');
+                const content = document.getElementById('customModalContent');
+                const titleEl = document.getElementById('customModalTitle');
+                const messageEl = document.getElementById('customModalMessage');
+                const iconBox = document.getElementById('customModalIconBox');
+                const icon = document.getElementById('customModalIcon');
+                const actions = document.getElementById('customModalActions');
+
+                titleEl.innerText = title;
+                messageEl.innerText = message;
+
+                iconBox.className = "w-10 h-10 rounded-full flex items-center justify-center";
+                
+                if (type === 'error') {
+                    iconBox.classList.add('bg-red-900/50', 'text-red-500');
+                    icon.className = "fa-solid fa-triangle-exclamation text-lg";
+                } else if (type === 'success') {
+                    iconBox.classList.add('bg-emerald-900/50', 'text-emerald-500');
+                    icon.className = "fa-solid fa-check text-lg";
+                } else if (type === 'warning') {
+                    iconBox.classList.add('bg-amber-900/50', 'text-amber-500');
+                    icon.className = "fa-solid fa-circle-exclamation text-lg";
+                } else {
+                    iconBox.classList.add('bg-blue-900/50', 'text-blue-500');
+                    icon.className = "fa-solid fa-circle-info text-lg";
+                }
+
+                actions.innerHTML = '';
+
+                if (type === 'confirm') {
+                    iconBox.classList.add('bg-amber-900/50', 'text-amber-500');
+                    icon.className = "fa-solid fa-question text-lg";
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.className = "px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded text-sm font-semibold transition";
+                    cancelBtn.innerText = "Cancel";
+                    cancelBtn.onclick = () => { closeModal(); resolve(false); };
+                    
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.className = "px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded text-sm font-semibold transition";
+                    confirmBtn.innerText = "Confirm";
+                    confirmBtn.onclick = () => { closeModal(); if(onConfirm) onConfirm(); resolve(true); };
+                    
+                    actions.appendChild(cancelBtn);
+                    actions.appendChild(confirmBtn);
+                } else {
+                    const okBtn = document.createElement('button');
+                    okBtn.className = "px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded text-sm font-semibold transition w-full";
+                    okBtn.innerText = "Got it";
+                    okBtn.onclick = () => { closeModal(); resolve(true); };
+                    actions.appendChild(okBtn);
+                }
+
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    content.classList.remove('scale-95', 'opacity-0');
+                    content.classList.add('scale-100', 'opacity-100');
+                }, 10);
+            });
+        };
+
+        window.closeModal = function() {
+            const modal = document.getElementById('customModal');
+            const content = document.getElementById('customModalContent');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        };
+
+        // Whitelist Enrollment Handler
+        document.getElementById('whitelistForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const index = document.getElementById('whitelistIndex').value.trim().toUpperCase();
+            const password = document.getElementById('whitelistPass').value.trim();
+
+            try {
+                await setDoc(doc(db, "course_whitelists", encodeURIComponent(index)), {
+                    password: password
+                });
+                await showModal("Success", `Student ${index} successfully enrolled.`, "success");
+                document.getElementById('whitelistIndex').value = '';
+                document.getElementById('whitelistPass').value = '';
+            } catch (err) {
+                console.error("Enrollment error details:", err);
+                await showModal("Enrollment Error", "Failed to enroll student. Database Error: " + err.message, "error");
+            }
+        });
+
+        // Tab Navigation & Students Directory Logic
+        window.switchTab = function(tabId) {
+            document.getElementById('tab-exam-builder').classList.add('hidden');
+            document.getElementById('tab-exam-builder').classList.remove('block');
+            document.getElementById('tab-students-dir').classList.add('hidden');
+            document.getElementById('tab-students-dir').classList.remove('block');
+            document.getElementById('tab-live-sessions').classList.add('hidden');
+            document.getElementById('tab-live-sessions').classList.remove('block');
+            
+            document.getElementById('tab-btn-exam-builder').className = "px-6 py-3 font-semibold text-sm rounded-t-lg hover:bg-gray-800 text-gray-400 border-t border-l border-r border-transparent transition";
+            document.getElementById('tab-btn-students-dir').className = "px-6 py-3 font-semibold text-sm rounded-t-lg hover:bg-gray-800 text-gray-400 border-t border-l border-r border-transparent transition";
+            document.getElementById('tab-btn-live-sessions').className = "px-6 py-3 font-semibold text-sm rounded-t-lg hover:bg-gray-800 text-gray-400 border-t border-l border-r border-transparent transition";
+
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+            document.getElementById('tab-' + tabId).classList.add('block');
+            
+            if (tabId === 'exam-builder') {
+                document.getElementById('tab-btn-exam-builder').className = "px-6 py-3 font-semibold text-sm rounded-t-lg bg-gray-800 text-amber-500 border-t border-l border-r border-gray-700 transition";
+            } else if (tabId === 'students-dir') {
+                document.getElementById('tab-btn-students-dir').className = "px-6 py-3 font-semibold text-sm rounded-t-lg bg-gray-800 text-emerald-500 border-t border-l border-r border-gray-700 transition";
+                loadStudents(); // Load when tab is opened
+            } else if (tabId === 'live-sessions') {
+                document.getElementById('tab-btn-live-sessions').className = "px-6 py-3 font-semibold text-sm rounded-t-lg bg-gray-800 text-blue-500 border-t border-l border-r border-gray-700 transition";
+                loadSessions();
+            }
+        };
+
+        window.loadStudents = async function() {
+            const tbody = document.getElementById('studentsTableBody');
+            tbody.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-gray-500 text-sm">Loading...</td></tr>';
+            try {
+                const querySnapshot = await getDocs(collection(db, "course_whitelists"));
+                tbody.innerHTML = '';
+                if(querySnapshot.empty) {
+                    tbody.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-gray-500 text-sm">No students enrolled yet.</td></tr>';
+                    return;
+                }
+                
+                querySnapshot.forEach((docSnap) => {
+                    const firestoreId = docSnap.id;
+                    const safeIdParam = encodeURIComponent(firestoreId);
+                    
+                    let displayId = firestoreId;
+                    try { displayId = decodeURIComponent(firestoreId); } catch(e) {}
+
+                    const data = docSnap.data();
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-gray-800/30 transition-colors duration-150";
+                    tr.innerHTML = `
+                        <td class="p-4 font-mono text-gray-200 text-sm">${displayId}</td>
+                        <td class="p-4 font-mono text-gray-500 text-sm">${data.password}</td>
+                        <td class="p-4 text-right space-x-1">
+                            <button type="button" onclick="openEditModal('${safeIdParam}', '${data.password}')" class="text-blue-400 hover:text-blue-300 hover:bg-blue-900/30 p-2.5 rounded-lg transition-all" title="Edit"><i class="fa-solid fa-pen-to-square"></i></button>
+                            <button type="button" onclick="deleteStudent('${safeIdParam}')" class="text-red-400 hover:text-red-300 hover:bg-red-900/30 p-2.5 rounded-lg transition-all" title="Delete"><i class="fa-solid fa-trash-can"></i></button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error("Error loading students:", err);
+                tbody.innerHTML = '<tr><td colspan="3" class="p-6 text-center text-red-500 text-sm">Error loading data.</td></tr>';
+            }
+        };
+
+        window.deleteStudent = async function(safeIdParam) {
+            const firestoreId = decodeURIComponent(safeIdParam);
+            
+            let displayId = firestoreId;
+            try { displayId = decodeURIComponent(firestoreId); } catch(e) {}
+
+            await showModal("Confirm Deletion", `Are you sure you want to permanently delete student ${displayId}?`, "confirm", async () => {
+                try {
+                    await deleteDoc(doc(db, "course_whitelists", firestoreId));
+                    loadStudents();
+                } catch(err) {
+                    await showModal("Error", "Failed to delete. Database Error: " + err.message, "error");
+                }
+            });
+        };
+
+        window.openEditModal = function(safeIdParam, currentPass) {
+            const firestoreId = decodeURIComponent(safeIdParam);
+            let displayId = firestoreId;
+            try { displayId = decodeURIComponent(firestoreId); } catch(e) {}
+
+            document.getElementById('editOldIndex').value = firestoreId;
+            document.getElementById('editNewIndex').value = displayId;
+            document.getElementById('editNewPass').value = currentPass;
+            document.getElementById('editStudentModal').classList.remove('hidden');
+        };
+
+        window.closeEditModal = function() {
+            document.getElementById('editStudentModal').classList.add('hidden');
+        };
+
+        document.getElementById('editStudentForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const firestoreOldId = document.getElementById('editOldIndex').value;
+            const newIndex = document.getElementById('editNewIndex').value.trim().toUpperCase();
+            const newPass = document.getElementById('editNewPass').value.trim();
+            
+            try {
+                let oldDisplayId = firestoreOldId;
+                try { oldDisplayId = decodeURIComponent(firestoreOldId); } catch(e){}
+
+                if (oldDisplayId !== newIndex) {
+                    // Create new and delete old
+                    await setDoc(doc(db, "course_whitelists", encodeURIComponent(newIndex)), { password: newPass });
+                    await deleteDoc(doc(db, "course_whitelists", firestoreOldId));
+                } else {
+                    // Just update password, keep same doc ID
+                    await setDoc(doc(db, "course_whitelists", firestoreOldId), { password: newPass }, { merge: true });
+                }
+                closeEditModal();
+                loadStudents();
+            } catch (err) {
+                await showModal("Error", "Failed to update student. Database Error: " + err.message, "error");
+            }
+        });
+
+        // Live Sessions Logic
+        window.loadSessions = async function() {
+            const tbody = document.getElementById('sessionsTableBody');
+            tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-500 text-sm">Loading...</td></tr>';
+            try {
+                const querySnapshot = await getDocs(collection(db, "exam_sessions"));
+                tbody.innerHTML = '';
+                if(querySnapshot.empty) {
+                    tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-gray-500 text-sm">No active sessions found.</td></tr>';
+                    return;
+                }
+                
+                // Store globally for modal
+                window.examSessionsData = {};
+
+                querySnapshot.forEach((docSnap) => {
+                    const firestoreId = docSnap.id;
+                    const safeIdParam = encodeURIComponent(firestoreId);
+                    
+                    let displayId = firestoreId;
+                    try { displayId = decodeURIComponent(firestoreId); } catch(e){}
+
+                    const data = docSnap.data();
+                    window.examSessionsData[firestoreId] = data;
+                    
+                    const scoreText = data.scaledMarkPercent !== undefined ? `${data.scaledMarkPercent}%` : 'N/A';
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = "hover:bg-gray-800/30 transition-colors duration-150";
+                    tr.innerHTML = `
+                        <td class="p-4 font-mono text-gray-200 text-sm">${displayId}</td>
+                        <td class="p-4">
+                            <span class="px-3 py-1.5 text-[11px] uppercase tracking-wider rounded-full ${data.status === 'completed' ? 'bg-emerald-900/40 text-emerald-400 border border-emerald-800/50' : 'bg-amber-900/40 text-amber-400 border border-amber-800/50'} font-bold shadow-sm">
+                                ${data.status}
+                            </span>
+                        </td>
+                        <td class="p-4 font-mono text-gray-200 font-semibold">${scoreText}</td>
+                        <td class="p-4 text-right">
+                            <button type="button" onclick="openDetailsModal('${safeIdParam}')" class="bg-gray-800 hover:bg-blue-600 border border-gray-700/50 hover:border-transparent text-gray-300 hover:text-white px-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm" title="View Details">View Details</button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+            } catch (err) {
+                console.error("Error loading sessions:", err);
+                tbody.innerHTML = '<tr><td colspan="4" class="p-6 text-center text-red-500 text-sm">Error loading data.</td></tr>';
+            }
+        };
+
+        window.openDetailsModal = function(safeIdParam) {
+            const firestoreId = decodeURIComponent(safeIdParam);
+            const data = window.examSessionsData[firestoreId];
+            if (!data) return;
+
+            let displayId = firestoreId;
+            try { displayId = decodeURIComponent(firestoreId); } catch(e){}
+
+            document.getElementById('detailStudentIndex').innerText = displayId;
+            document.getElementById('detailScore').innerText = data.scaledMarkPercent !== undefined ? `${data.scaledMarkPercent}%` : 'Not Completed';
+            document.getElementById('detailStatus').innerText = data.status.toUpperCase();
+            document.getElementById('detailFriction').innerText = data.focusLostCount || 0;
+
+            const imgEl = document.getElementById('detailVerificationImg');
+            const phEl = document.getElementById('detailImgPlaceholder');
+            if (data.verificationImageUrl) {
+                imgEl.src = data.verificationImageUrl;
+                imgEl.classList.remove('hidden');
+                phEl.classList.add('hidden');
+            } else {
+                imgEl.src = "";
+                imgEl.classList.add('hidden');
+                phEl.classList.remove('hidden');
+            }
+
+            const answersContainer = document.getElementById('detailAnswersContainer');
+            answersContainer.innerHTML = '';
+
+            if (data.detailedAnswers && data.detailedAnswers.length > 0) {
+                data.detailedAnswers.forEach((ans, idx) => {
+                    const isCorrect = ans.isCorrect;
+                    const colorClass = isCorrect ? 'text-emerald-400' : 'text-red-400';
+                    const iconClass = isCorrect ? 'fa-check-circle' : 'fa-times-circle';
+
+                    answersContainer.innerHTML += `
+                        <div class="bg-gray-950/50 p-5 rounded-xl border border-gray-800/60 shadow-inner">
+                            <p class="text-sm text-gray-200 mb-4 leading-relaxed"><span class="font-extrabold text-gray-500 mr-2 bg-gray-900 px-2 py-1 rounded">Q${idx+1}</span>${ans.prompt}</p>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                                <div class="bg-gray-900/80 p-4 rounded-lg border border-gray-800/60">
+                                    <span class="block text-gray-500 mb-2 uppercase tracking-widest font-bold text-[10px]">Student Selected</span>
+                                    <span class="${colorClass} font-semibold flex items-start"><i class="fa-solid ${iconClass} mt-0.5 mr-2"></i> <span class="leading-relaxed">[${ans.selectedChoice}] ${ans.selectedText}</span></span>
+                                </div>
+                                <div class="bg-gray-900/80 p-4 rounded-lg border border-gray-800/60">
+                                    <span class="block text-gray-500 mb-2 uppercase tracking-widest font-bold text-[10px]">Correct Answer</span>
+                                    <span class="text-emerald-400 font-semibold flex items-start"><i class="fa-solid fa-check mt-0.5 mr-2"></i> <span class="leading-relaxed">[${ans.correctChoice}] ${ans.correctText}</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            } else {
+                answersContainer.innerHTML = '<p class="text-gray-500 text-sm">No detailed answers available for this session.</p>';
+            }
+
+            document.getElementById('sessionDetailsModal').classList.remove('hidden');
+        };
+
+        window.closeDetailsModal = function() {
+            document.getElementById('sessionDetailsModal').classList.add('hidden');
+        };
+
+        // Config Submission Handler
+        document.getElementById('configForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const courseCode = document.getElementById('configCourseCode').value.trim().toUpperCase();
+            const totalBase = parseFloat(document.getElementById('totalBaseMarks').value);
+            const numQuestions = parseInt(document.getElementById('numberOfQuestions').value);
+            const examStartTime = document.getElementById('examStartTime').value;
+            const examDuration = parseInt(document.getElementById('examDuration').value);
+            
+            if(!courseCode || isNaN(totalBase) || isNaN(numQuestions) || !examStartTime || isNaN(examDuration)) {
+                await showModal("Configuration Error", "Please complete all Grading Controls fields first.", "warning");
+                return;
+            }
+
+            try {
+                await setDoc(doc(db, "exam_configs", courseCode), {
+                    courseCode: courseCode,
+                    totalBaseMarks: totalBase,
+                    numberOfQuestions: numQuestions,
+                    scheduledStartTime: examStartTime,
+                    durationMinutes: examDuration
+                }, { merge: true });
+                await showModal("Success", `Exam ${courseCode} scheduled successfully!`, "success");
+            } catch(err) {
+                await showModal("Error", "Failed to schedule exam. " + err.message, "error");
+            }
+        });
+
+        // Question Submission Handler
+        document.getElementById('questionForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const courseCode = document.getElementById('questionCourseCode').value.trim().toUpperCase();
+
+            // Package single item question block
+            const questionData = {
+                prompt: document.getElementById('questionPrompt').value,
+                options: {
+                    A: document.getElementById('optA').value,
+                    B: document.getElementById('optB').value,
+                    C: document.getElementById('optC').value,
+                    D: document.getElementById('optD').value,
+                },
+                correctAnswer: document.getElementById('correctOption').value,
+                weight: parseFloat(document.getElementById('questionMark').value)
+            };
+
+            try {
+                await addDoc(collection(db, "exam_configs", courseCode, "questions"), questionData);
+                await showModal("Success", "Question appended down successfully.", "success");
+                document.getElementById('questionPrompt').value = '';
+                document.getElementById('optA').value = '';
+                document.getElementById('optB').value = '';
+                document.getElementById('optC').value = '';
+                document.getElementById('optD').value = '';
+            } catch (err) {
+                console.error(err);
+            }
+        });
+    </script>
+</body>
+</html>

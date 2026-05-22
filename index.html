@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Exam Gateway - Student Verification</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(160deg, #0a0a0f 0%, #0d1117 40%, #0f172a 100%); }
+        .card-glow { box-shadow: 0 0 60px rgba(245, 158, 11, 0.05), 0 20px 60px rgba(0,0,0,0.5); }
+        .input-focus:focus { box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.15); }
+        .btn-shine { position: relative; overflow: hidden; }
+        .btn-shine::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(to right, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
+            transform: rotate(30deg);
+            transition: all 0.6s;
+        }
+        .btn-shine:hover::after { left: 100%; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in { animation: fadeInUp 0.5s ease-out forwards; }
+        .animate-in-delay { animation: fadeInUp 0.5s ease-out 0.15s forwards; opacity: 0; }
+    </style>
+</head>
+<body class="text-gray-100 flex items-center justify-center min-h-screen p-4 sm:p-6">
+
+    <div class="w-full max-w-md bg-gray-900/80 backdrop-blur-xl border border-gray-800/60 rounded-2xl p-6 sm:p-8 card-glow relative overflow-hidden animate-in">
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-amber-600 via-yellow-500 to-amber-600"></div>
+        <div class="absolute -top-24 -right-24 w-48 h-48 bg-amber-500/5 rounded-full blur-3xl pointer-events-none"></div>
+        
+        <div class="text-center mb-8 animate-in-delay">
+            <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl text-amber-500 mb-4 border border-gray-700/50 shadow-lg">
+                <i class="fa-solid fa-fingerprint text-2xl"></i>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">Student Portal</h2>
+            <p class="text-gray-500 text-sm mt-2">Authenticate to access the examination environment</p>
+        </div>
+
+        <form id="studentLoginForm" class="space-y-5">
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Index Number</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-500"><i class="fa-solid fa-id-card text-sm"></i></span>
+                    <input type="text" id="studentIndex" required placeholder="Enter your index number" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl pl-10 pr-4 py-3 text-white focus:outline-none focus:border-amber-500/50 font-mono tracking-wider text-sm placeholder:text-gray-600 transition-all duration-200">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase tracking-wider text-gray-400 mb-2">Examination Password</label>
+                <div class="relative">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-gray-500"><i class="fa-solid fa-lock text-sm"></i></span>
+                    <input type="password" id="studentPass" required placeholder="••••••••" class="input-focus w-full bg-gray-950/80 border border-gray-700/50 rounded-xl pl-10 pr-4 py-3 text-white focus:outline-none focus:border-amber-500/50 transition-all duration-200">
+                </div>
+            </div>
+
+            <div class="bg-amber-950/20 border border-amber-800/20 rounded-xl p-3.5 text-xs text-amber-200/70 flex items-start space-x-3">
+                <i class="fa-solid fa-shield-halved text-amber-500/80 mt-0.5 text-sm"></i>
+                <span><strong class="text-amber-400/90">Security:</strong> This portal monitors active sessions. Simultaneous multi-device logins will be blocked.</span>
+            </div>
+
+            <button type="submit" id="loginBtn" class="btn-shine w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-yellow-500 text-white font-bold py-3.5 px-4 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-amber-600/20 text-sm tracking-wide">
+                <span id="loginBtnText"><i class="fa-solid fa-arrow-right-to-bracket mr-2"></i>Authenticate & Enter</span>
+                <span id="loginBtnLoading" class="hidden"><i class="fa-solid fa-circle-notch fa-spin mr-2"></i>Verifying...</span>
+            </button>
+        </form>
+
+        <p class="text-center text-gray-600 text-xs mt-6">Proctored Examination System v2.0</p>
+    </div>
+
+    <!-- Global Custom Modal -->
+    <div id="customModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-gray-900 border border-gray-700/50 rounded-2xl p-6 w-full max-w-sm shadow-2xl transform transition-all scale-95 opacity-0 duration-200" id="customModalContent">
+            <div class="flex items-center space-x-3 mb-4">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center" id="customModalIconBox">
+                    <i id="customModalIcon" class="fa-solid fa-circle-info text-lg"></i>
+                </div>
+                <h3 class="text-lg font-bold text-white" id="customModalTitle">Notification</h3>
+            </div>
+            <p class="text-gray-400 text-sm mb-6 leading-relaxed" id="customModalMessage">Message goes here.</p>
+            <div class="flex space-x-3 justify-end" id="customModalActions"></div>
+        </div>
+    </div>
+
+    <!-- Firebase Validation Scripts -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAS-S60eKcbJ6jX4kRpfCkaQS1cgZ1TSIo",
+            authDomain: "quiz-94d36.firebaseapp.com",
+            projectId: "quiz-94d36",
+            storageBucket: "quiz-94d36.firebasestorage.app",
+            messagingSenderId: "1094916728902",
+            appId: "1:1094916728902:web:dc0c27d25eba55e8210247",
+            measurementId: "G-JHVJSS4KQ6"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // Modal Utility
+        window.showModal = function(title, message, type = 'info') {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('customModal');
+                const content = document.getElementById('customModalContent');
+                const titleEl = document.getElementById('customModalTitle');
+                const messageEl = document.getElementById('customModalMessage');
+                const iconBox = document.getElementById('customModalIconBox');
+                const icon = document.getElementById('customModalIcon');
+                const actions = document.getElementById('customModalActions');
+
+                titleEl.innerText = title;
+                messageEl.innerText = message;
+
+                iconBox.className = "w-10 h-10 rounded-xl flex items-center justify-center";
+                
+                if (type === 'error') {
+                    iconBox.classList.add('bg-red-900/50', 'text-red-500');
+                    icon.className = "fa-solid fa-triangle-exclamation text-lg";
+                } else if (type === 'success') {
+                    iconBox.classList.add('bg-emerald-900/50', 'text-emerald-500');
+                    icon.className = "fa-solid fa-check text-lg";
+                } else if (type === 'warning') {
+                    iconBox.classList.add('bg-amber-900/50', 'text-amber-500');
+                    icon.className = "fa-solid fa-circle-exclamation text-lg";
+                } else {
+                    iconBox.classList.add('bg-blue-900/50', 'text-blue-500');
+                    icon.className = "fa-solid fa-circle-info text-lg";
+                }
+
+                actions.innerHTML = '';
+
+                const okBtn = document.createElement('button');
+                okBtn.className = "px-5 py-2.5 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-sm font-semibold transition w-full";
+                okBtn.innerText = "Got it";
+                okBtn.onclick = () => { closeModal(); resolve(true); };
+                actions.appendChild(okBtn);
+
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    content.classList.remove('scale-95', 'opacity-0');
+                    content.classList.add('scale-100', 'opacity-100');
+                }, 10);
+            });
+        };
+
+        window.closeModal = function() {
+            const modal = document.getElementById('customModal');
+            const content = document.getElementById('customModalContent');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        };
+
+        function setLoading(loading) {
+            document.getElementById('loginBtnText').classList.toggle('hidden', loading);
+            document.getElementById('loginBtnLoading').classList.toggle('hidden', !loading);
+            document.getElementById('loginBtn').disabled = loading;
+        }
+
+        document.getElementById('studentLoginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            setLoading(true);
+            const index = document.getElementById('studentIndex').value.trim().toUpperCase();
+            const password = document.getElementById('studentPass').value.trim();
+
+            const docRef = doc(db, "course_whitelists", encodeURIComponent(index));
+            
+            try {
+                const docSnap = await getDoc(docRef);
+
+                if (!docSnap.exists()) {
+                    setLoading(false);
+                    await showModal("Authentication Error", "Record not found in authorized whitelist roster.", "error");
+                    return;
+                }
+
+                const record = docSnap.data();
+                if (record.password !== password) {
+                    setLoading(false);
+                    await showModal("Authentication Error", "Password mismatch for index sequence.", "error");
+                    return;
+                }
+
+                // Proxy check logic layer
+                const sessionRef = doc(db, "exam_sessions", encodeURIComponent(index));
+                const sessionSnap = await getDoc(sessionRef);
+                const existingToken = localStorage.getItem("exam_session_token");
+
+                if (sessionSnap.exists() && sessionSnap.data().status === "active") {
+                    if (sessionSnap.data().token !== existingToken) {
+                        setLoading(false);
+                        await showModal("Access Blocked", "Active exam session already running on another device. Multi-device proxying detected.", "error");
+                        return;
+                    }
+                }
+
+                // Register unique session token
+                const localSessionToken = Math.random().toString(36).substring(2, 15);
+                await setDoc(sessionRef, {
+                    status: "active",
+                    token: localSessionToken,
+                    lastPing: new Date()
+                }, { merge: true });
+
+                localStorage.setItem("exam_session_token", localSessionToken);
+                localStorage.setItem("student_index", index);
+                
+                await showModal("Identity Confirmed", "Directing to live interface waiting area...", "success");
+                window.location.href = "quiz.html"; 
+
+            } catch (error) {
+                setLoading(false);
+                console.error("Authentication pipeline fault: ", error);
+                await showModal("Connection Error", "Unable to reach the server. Please check your internet connection.", "error");
+            }
+        });
+    </script>
+</body>
+</html>

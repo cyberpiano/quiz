@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Active Portal - Live Examination Panel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Inter', sans-serif; }
+        body { background: linear-gradient(160deg, #0a0a0f 0%, #0d1117 40%, #0f172a 100%); }
+        .no-select { -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none; }
+        .card-glow { box-shadow: 0 0 60px rgba(59, 130, 246, 0.05), 0 20px 60px rgba(0,0,0,0.5); }
+        .btn-shine { position: relative; overflow: hidden; }
+        .btn-shine::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(to right, transparent 0%, rgba(255,255,255,0.08) 50%, transparent 100%);
+            transform: rotate(30deg);
+            transition: all 0.6s;
+        }
+        .btn-shine:hover::after { left: 100%; }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-in { animation: fadeInUp 0.5s ease-out forwards; }
+    </style>
+</head>
+<body class="text-gray-100 min-h-screen flex items-center justify-center p-4 sm:p-6 no-select" oncontextmenu="return false;">
+
+    <!-- Evaluation Execution Workspace Container -->
+    <div id="quizWorkspace" class="w-full max-w-3xl bg-gray-900/80 backdrop-blur-xl border border-gray-800/60 rounded-2xl p-6 sm:p-8 card-glow relative animate-in">
+        
+        <!-- Live Header State -->
+        <div class="flex justify-between items-center border-b border-gray-800/60 pb-5 mb-8">
+            <span class="text-xs font-mono bg-gray-800/80 text-amber-500 px-3.5 py-1.5 rounded-full uppercase tracking-widest font-semibold border border-gray-700/50 shadow-sm" id="courseLabel">Loading Exam...</span>
+            <span class="text-sm text-gray-400 font-semibold tracking-wide" id="pageStepIndicator">Question --/--</span>
+        </div>
+
+        <!-- No Upcoming Exam View Block -->
+        <div id="noExamWrapper" class="hidden text-center py-12">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-gray-900 text-gray-500 rounded-full border border-gray-800 mb-6">
+                <i class="fa-solid fa-calendar-xmark text-3xl"></i>
+            </div>
+            <h2 class="text-2xl font-bold tracking-tight text-gray-400 mb-2">No Upcoming Quiz</h2>
+            <p class="text-gray-500 text-sm">There are no scheduled exams at this time. Please check back later.</p>
+        </div>
+
+        <!-- Waiting Room View Block -->
+        <div id="waitingRoomWrapper" class="hidden text-center py-8">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-gray-900 text-gray-400 rounded-full border border-gray-700 mb-6 shadow-inner">
+                <i class="fa-solid fa-hourglass-half text-3xl animate-pulse"></i>
+            </div>
+            <h2 class="text-3xl font-bold tracking-tight text-white mb-2" id="waitingRoomTitle">Exam Scheduled</h2>
+            <p class="text-gray-400 text-sm mb-8" id="waitingRoomSubtitle">Please wait for the exam to begin.</p>
+            
+            <div class="bg-gray-950 rounded-xl border border-gray-800 p-6 max-w-sm mx-auto shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-blue-600 to-indigo-500"></div>
+                <span class="block text-xs uppercase tracking-widest text-gray-500 font-bold mb-3">Time Remaining</span>
+                <span class="text-5xl font-mono font-bold text-white tracking-wider" id="countdownTimer">00:00:00</span>
+            </div>
+        </div>
+
+        <!-- Identity Verification View Block -->
+        <div id="cameraVerificationWrapper" class="hidden text-center py-6 animate-in">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-blue-900/30 text-blue-500 rounded-full border border-blue-500/20 mb-6 shadow-inner">
+                <i class="fa-solid fa-camera text-3xl"></i>
+            </div>
+            <h2 class="text-2xl font-extrabold tracking-tight mb-2 text-white">Pre-Exam Identity Verification</h2>
+            <p class="text-gray-400 text-sm mb-8 max-w-md mx-auto leading-relaxed">For exam integrity, you must capture a clear photo of your face before proceeding. Position yourself within the frame.</p>
+            
+            <div class="relative w-full max-w-md mx-auto bg-black rounded-xl overflow-hidden border border-gray-700 aspect-video flex items-center justify-center mb-8 shadow-2xl">
+                <video id="cameraFeed" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+                <div id="cameraPlaceholder" class="text-gray-500 text-sm animate-pulse flex flex-col items-center">
+                    <i class="fa-solid fa-video-slash mb-2 text-xl opacity-50"></i>
+                    Requesting camera access...
+                </div>
+                <canvas id="cameraCanvas" class="hidden"></canvas>
+            </div>
+
+            <button id="captureIdentityBtn" class="btn-shine bg-blue-600 hover:bg-blue-500 text-white font-semibold py-3 px-8 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-blue-600/20 mb-2 hidden">
+                <i class="fa-solid fa-camera-retro mr-2"></i>Capture & Submit Identity
+            </button>
+            <p id="uploadStatusText" class="text-xs text-amber-500 hidden font-mono animate-pulse mt-4 bg-amber-950/30 inline-block px-4 py-2 rounded-lg border border-amber-900/50"><i class="fa-solid fa-cloud-arrow-up mr-2"></i>Uploading secure capture... please wait.</p>
+        </div>
+
+        <!-- Single Page Active Question Content View Block -->
+        <div id="questionWrapper" class="hidden animate-in">
+            <div class="flex justify-between items-center mb-8 border-b border-gray-800/60 pb-6">
+                <h2 class="text-2xl font-semibold text-gray-100 leading-relaxed pr-6 tracking-tight" id="displayPrompt">Retrieving secure questions sequence data stream...</h2>
+                <div class="bg-gray-950/80 border border-gray-700/50 rounded-xl px-5 py-3 text-center shadow-inner shrink-0">
+                    <span class="block text-[10px] uppercase tracking-widest text-gray-500 font-bold mb-1">Time Left</span>
+                    <span class="text-2xl font-mono font-bold text-emerald-400 tracking-wider" id="activeExamTimer">--:--:--</span>
+                </div>
+            </div>
+            
+            <div class="space-y-4" id="optionsContainer">
+                <!-- Selectable choices injected here dynamically -->
+            </div>
+
+            <div class="mt-10 flex justify-end border-t border-gray-800/60 pt-6">
+                <button id="nextQuestionBtn" onclick="processNextIteration()" class="btn-shine bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-yellow-500 text-white font-bold py-3.5 px-8 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-amber-600/20 text-sm tracking-wide">
+                    Submit Answer & Proceed <i class="fa-solid fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Real-Time Gradebook Final Processing View Block (Hidden Initially) -->
+        <div id="scoreWrapper" class="hidden text-center py-10 animate-in">
+            <div class="inline-flex items-center justify-center w-24 h-24 bg-emerald-900/30 text-emerald-500 rounded-full border border-emerald-500/20 mb-6 shadow-inner animate-bounce">
+                <i class="fa-solid fa-clipboard-check text-5xl"></i>
+            </div>
+            <h2 class="text-3xl font-extrabold tracking-tight text-white">Examination Complete</h2>
+            <p class="text-gray-400 text-sm mt-2 mb-10 max-w-md mx-auto leading-relaxed">Your session has been securely terminated and all answers have been locked to the central database register.</p>
+            
+            <div class="bg-gray-950/80 rounded-2xl border border-gray-800/60 p-8 max-w-md mx-auto space-y-6 shadow-2xl relative overflow-hidden">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-600 to-teal-500"></div>
+                <div>
+                    <span class="block text-xs uppercase tracking-widest text-gray-500 font-bold mb-2">Raw Marks Scored</span>
+                    <span class="text-3xl font-mono font-bold text-gray-200 tracking-tight" id="rawScoreDisplay">0 / 0</span>
+                </div>
+                <div class="border-t border-gray-800/60 pt-5">
+                    <span class="block text-xs uppercase tracking-widest text-emerald-500 font-bold mb-2">Final Weighted Result</span>
+                    <span class="text-5xl font-mono font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-teal-400 tracking-tighter" id="scaledScoreDisplay">0.00%</span>
+                </div>
+            </div>
+        </div>
+        <!-- Global Custom Modal -->
+        <div id="customModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+            <div class="bg-gray-900 border border-gray-700 rounded-xl p-6 w-full max-w-sm shadow-2xl transform transition-all scale-95 opacity-0 duration-200" id="customModalContent">
+                <div class="flex items-center space-x-3 mb-4">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center" id="customModalIconBox">
+                        <i id="customModalIcon" class="fa-solid fa-circle-info text-lg"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white" id="customModalTitle">Notification</h3>
+                </div>
+                <p class="text-gray-400 text-sm mb-6" id="customModalMessage">Message goes here.</p>
+                <div class="flex space-x-3 justify-end" id="customModalActions"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Execution & Conversion Script Pipeline -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+        import { getFirestore, doc, getDoc, getDocs, collection, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+
+        // Modal Utility
+        window.showModal = function(title, message, type = 'info', onConfirm = null) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('customModal');
+                const content = document.getElementById('customModalContent');
+                const titleEl = document.getElementById('customModalTitle');
+                const messageEl = document.getElementById('customModalMessage');
+                const iconBox = document.getElementById('customModalIconBox');
+                const icon = document.getElementById('customModalIcon');
+                const actions = document.getElementById('customModalActions');
+
+                titleEl.innerText = title;
+                messageEl.innerText = message;
+
+                iconBox.className = "w-10 h-10 rounded-full flex items-center justify-center";
+                
+                if (type === 'error') {
+                    iconBox.classList.add('bg-red-900/50', 'text-red-500');
+                    icon.className = "fa-solid fa-triangle-exclamation text-lg";
+                } else if (type === 'success') {
+                    iconBox.classList.add('bg-emerald-900/50', 'text-emerald-500');
+                    icon.className = "fa-solid fa-check text-lg";
+                } else if (type === 'warning') {
+                    iconBox.classList.add('bg-amber-900/50', 'text-amber-500');
+                    icon.className = "fa-solid fa-circle-exclamation text-lg";
+                } else {
+                    iconBox.classList.add('bg-blue-900/50', 'text-blue-500');
+                    icon.className = "fa-solid fa-circle-info text-lg";
+                }
+
+                actions.innerHTML = '';
+
+                if (type === 'confirm') {
+                    iconBox.classList.add('bg-amber-900/50', 'text-amber-500');
+                    icon.className = "fa-solid fa-question text-lg";
+                    const cancelBtn = document.createElement('button');
+                    cancelBtn.className = "px-4 py-2 bg-gray-800 hover:bg-gray-700 text-white rounded text-sm font-semibold transition";
+                    cancelBtn.innerText = "Cancel";
+                    cancelBtn.onclick = () => { closeModal(); resolve(false); };
+                    
+                    const confirmBtn = document.createElement('button');
+                    confirmBtn.className = "px-4 py-2 bg-red-600 hover:bg-red-500 text-white rounded text-sm font-semibold transition";
+                    confirmBtn.innerText = "Confirm";
+                    confirmBtn.onclick = () => { closeModal(); if(onConfirm) onConfirm(); resolve(true); };
+                    
+                    actions.appendChild(cancelBtn);
+                    actions.appendChild(confirmBtn);
+                } else {
+                    const okBtn = document.createElement('button');
+                    okBtn.className = "px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded text-sm font-semibold transition w-full";
+                    okBtn.innerText = "Got it";
+                    okBtn.onclick = () => { closeModal(); resolve(true); };
+                    actions.appendChild(okBtn);
+                }
+
+                modal.classList.remove('hidden');
+                setTimeout(() => {
+                    content.classList.remove('scale-95', 'opacity-0');
+                    content.classList.add('scale-100', 'opacity-100');
+                }, 10);
+            });
+        };
+
+        window.closeModal = function() {
+            const modal = document.getElementById('customModal');
+            const content = document.getElementById('customModalContent');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 200);
+        };
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAS-S60eKcbJ6jX4kRpfCkaQS1cgZ1TSIo",
+            authDomain: "quiz-94d36.firebaseapp.com",
+            projectId: "quiz-94d36",
+            storageBucket: "quiz-94d36.firebasestorage.app",
+            messagingSenderId: "1094916728902",
+            appId: "1:1094916728902:web:dc0c27d25eba55e8210247",
+            measurementId: "G-JHVJSS4KQ6"
+        };
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+
+        // State Tracking Data Variables
+        let questionsList = [];
+        let activeIndex = 0;
+        let cumulativeRawScore = 0;
+        let examTotalMaxPossible = 0;
+        let courseCode = ""; 
+        let selectedChoice = null;
+        let tabFrictionCount = 0;
+        let detailedAnswers = [];
+        let mediaStream = null;
+        let isCameraActive = false;
+        let examStartTimeMs = 0;
+        let examDurationMinutes = 0;
+        let examEndTimeMs = 0;
+        let inExamPhase = false;
+        let verificationCompleted = false;
+        let timerInterval = null;
+        const imgbbAPIKey = "5104290486754c55f073a408415e8ddb";
+
+        const indexNumber = localStorage.getItem("student_index") || "GUEST_STU";
+
+        // Anti-Tab-Sharing Proctor Monitoring Hook Loop
+        window.addEventListener('blur', async () => {
+            tabFrictionCount++;
+            console.warn(`Anti-Proxy Violation Warning. Event Context Index: ${tabFrictionCount}`);
+            const alertRef = doc(db, "exam_sessions", encodeURIComponent(indexNumber));
+            await updateDoc(alertRef, { focusLostCount: tabFrictionCount });
+            if(tabFrictionCount >= 3) {
+                await showModal("Security Breach", "Maximum window context adjustments exceeded. Terminal session frozen.", "error");
+                terminateSession();
+            }
+        });
+
+        // Initialize and pull exam configurations
+        async function runEngineInitialization() {
+            let numberOfQuestionsToServe = 0;
+
+            // 1. Recover global test maximum targets dynamically
+            const configQueries = await getDocs(collection(db, "exam_configs"));
+            if(configQueries.empty) {
+                document.getElementById('noExamWrapper').classList.remove('hidden');
+                return;
+            }
+
+            // Find the first upcoming or currently active exam
+            const now = new Date().getTime();
+            let configSnap = null;
+            configQueries.docs.forEach((d) => {
+                if (configSnap) return; // already found one
+                const data = d.data();
+                if (data.scheduledStartTime) {
+                    const startMs = new Date(data.scheduledStartTime).getTime();
+                    const durationMs = (data.durationMinutes || 0) * 60 * 1000;
+                    const endMs = startMs + durationMs;
+                    // Include exams that haven't ended yet
+                    if (endMs > now) {
+                        configSnap = d;
+                    }
+                } else {
+                    // Legacy config without a schedule - treat as active
+                    configSnap = d;
+                }
+            });
+
+            if (!configSnap) {
+                document.getElementById('noExamWrapper').classList.remove('hidden');
+                return;
+            }
+
+            courseCode = configSnap.id;
+            document.getElementById('courseLabel').innerText = courseCode;
+
+            const configData = configSnap.data();
+            numberOfQuestionsToServe = configData.numberOfQuestions || 0;
+            examDurationMinutes = configData.durationMinutes || 0;
+            if(configData.scheduledStartTime) {
+                examStartTimeMs = new Date(configData.scheduledStartTime).getTime();
+                if (examDurationMinutes > 0) {
+                    examEndTimeMs = examStartTimeMs + (examDurationMinutes * 60 * 1000);
+                }
+            }
+
+            // 2. Fetch structural subcollection parameters
+            const queries = await getDocs(collection(db, "exam_configs", courseCode, "questions"));
+            let allQuestions = [];
+            queries.forEach((q) => {
+                allQuestions.push({ id: q.id, ...q.data() });
+            });
+
+            // Randomly shuffle the questions using Fisher-Yates algorithm
+            for (let i = allQuestions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [allQuestions[i], allQuestions[j]] = [allQuestions[j], allQuestions[i]];
+            }
+
+            // Slice to get only the required number of questions
+            if (numberOfQuestionsToServe > 0 && numberOfQuestionsToServe < allQuestions.length) {
+                questionsList = allQuestions.slice(0, numberOfQuestionsToServe);
+            } else {
+                questionsList = allQuestions;
+            }
+
+            // Calculate the actual maximum possible score for the *served* set of questions
+            examTotalMaxPossible = questionsList.reduce((sum, q) => sum + (q.weight || 0), 0);
+
+            if(questionsList.length > 0) {
+                if (examStartTimeMs > 0) {
+                    startExamScheduler();
+                } else {
+                    // Legacy fallback
+                    document.getElementById('cameraVerificationWrapper').classList.remove('hidden');
+                    initCamera();
+                }
+            } else {
+                document.getElementById('cameraVerificationWrapper').classList.remove('hidden');
+                document.getElementById('cameraVerificationWrapper').innerHTML = "<p class='text-red-500'>Critical Fault: No operational questions populated inside this config sequence.</p>";
+            }
+        }
+
+        // Scheduler Flow logic
+        function startExamScheduler() {
+            checkScheduleTick();
+            timerInterval = setInterval(checkScheduleTick, 1000);
+        }
+
+        async function checkScheduleTick() {
+            const now = new Date().getTime();
+
+            if (inExamPhase) {
+                if (examEndTimeMs > 0) {
+                    const diff = examEndTimeMs - now;
+                    if (diff <= 0) {
+                        document.getElementById('activeExamTimer').innerText = "00:00:00";
+                        clearInterval(timerInterval);
+                        await showModal("Time's Up!", "The allotted time for this examination has expired. Your current progress has been automatically submitted.", "warning");
+                        terminateSession();
+                    } else {
+                        const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                        const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                        const s = Math.floor((diff % (1000 * 60)) / 1000);
+                        const timerEl = document.getElementById('activeExamTimer');
+                        timerEl.innerText = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                        
+                        // Pulse red when 5 minutes or less remain
+                        if (diff <= (5 * 60 * 1000)) {
+                            timerEl.classList.replace('text-emerald-400', 'text-red-500');
+                            timerEl.classList.add('animate-pulse');
+                        }
+                    }
+                }
+                return;
+            }
+
+            const diff = examStartTimeMs - now;
+
+            if (diff > 0) {
+                const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const s = Math.floor((diff % (1000 * 60)) / 1000);
+                document.getElementById('countdownTimer').innerText = 
+                    `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            } else {
+                document.getElementById('countdownTimer').innerText = "00:00:00";
+            }
+
+            const isWithin5Mins = diff <= (5 * 60 * 1000);
+            const isTimeUp = diff <= 0;
+
+            if (isTimeUp && verificationCompleted) {
+                // Exam Start!
+                inExamPhase = true;
+                document.getElementById('waitingRoomWrapper').classList.add('hidden');
+                document.getElementById('cameraVerificationWrapper').classList.add('hidden');
+                document.getElementById('questionWrapper').classList.remove('hidden');
+                // Ensure questions are only rendered once when transitioning
+                if(activeIndex === 0 && !selectedChoice) {
+                    renderTargetQuestionPage();
+                }
+            } else if (isWithin5Mins && !verificationCompleted) {
+                // Phase 2: Time to take picture
+                document.getElementById('waitingRoomWrapper').classList.add('hidden');
+                document.getElementById('cameraVerificationWrapper').classList.remove('hidden');
+                if (!isCameraActive) initCamera();
+            } else if (!isWithin5Mins && !verificationCompleted) {
+                // Phase 1: More than 5 mins
+                document.getElementById('waitingRoomWrapper').classList.remove('hidden');
+                document.getElementById('cameraVerificationWrapper').classList.add('hidden');
+                document.getElementById('waitingRoomTitle').innerText = "Exam Scheduled";
+                document.getElementById('waitingRoomSubtitle').innerText = "Please wait until 5 minutes before the start time to verify identity.";
+            } else if (verificationCompleted && !isTimeUp) {
+                // Phase 3: Verified, waiting for start
+                document.getElementById('waitingRoomWrapper').classList.remove('hidden');
+                document.getElementById('cameraVerificationWrapper').classList.add('hidden');
+                document.getElementById('waitingRoomTitle').innerText = "Identity Verified";
+                document.getElementById('waitingRoomTitle').classList.replace('text-white', 'text-emerald-400');
+                document.getElementById('waitingRoomSubtitle').innerText = "You are all set. The exam will start automatically.";
+            }
+        }
+
+        // Camera Initialization and Verification flow
+        async function initCamera() {
+            isCameraActive = true;
+            try {
+                mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+                const videoEl = document.getElementById('cameraFeed');
+                videoEl.srcObject = mediaStream;
+                videoEl.classList.remove('hidden');
+                document.getElementById('cameraPlaceholder').classList.add('hidden');
+                document.getElementById('captureIdentityBtn').classList.remove('hidden');
+            } catch (err) {
+                console.error("Camera access denied or unavailable", err);
+                document.getElementById('cameraPlaceholder').innerText = "Camera access denied. You cannot proceed.";
+                document.getElementById('cameraPlaceholder').classList.remove('animate-pulse');
+                document.getElementById('cameraPlaceholder').classList.add('text-red-500');
+            }
+        }
+
+        document.getElementById('captureIdentityBtn').addEventListener('click', async () => {
+            const videoEl = document.getElementById('cameraFeed');
+            const canvasEl = document.getElementById('cameraCanvas');
+            const captureBtn = document.getElementById('captureIdentityBtn');
+            const statusText = document.getElementById('uploadStatusText');
+
+            // Capture the current frame
+            canvasEl.width = videoEl.videoWidth;
+            canvasEl.height = videoEl.videoHeight;
+            canvasEl.getContext('2d').drawImage(videoEl, 0, 0);
+            
+            // Get base64 string
+            const base64Image = canvasEl.toDataURL('image/jpeg').split(',')[1]; // remove data:image/jpeg;base64,
+
+            captureBtn.classList.add('hidden');
+            statusText.classList.remove('hidden');
+
+            // Stop the camera
+            if (mediaStream) {
+                mediaStream.getTracks().forEach(track => track.stop());
+            }
+
+            try {
+                // Upload to ImgBB
+                const formData = new FormData();
+                formData.append("image", base64Image);
+                const response = await fetch(`https://api.imgbb.com/1/upload?key=${imgbbAPIKey}`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    const imageUrl = data.data.url;
+                    
+                    // Save to Firebase session
+                    await updateDoc(doc(db, "exam_sessions", encodeURIComponent(indexNumber)), {
+                        verificationImageUrl: imageUrl
+                    });
+
+                    verificationCompleted = true;
+                    
+                    if (examStartTimeMs > 0) {
+                        checkScheduleTick();
+                    } else {
+                        // Proceed to Quiz (Legacy)
+                        inExamPhase = true;
+                        document.getElementById('cameraVerificationWrapper').classList.add('hidden');
+                        document.getElementById('questionWrapper').classList.remove('hidden');
+                        renderTargetQuestionPage();
+                    }
+                } else {
+                    throw new Error("ImgBB upload failed.");
+                }
+            } catch (err) {
+                console.error("Upload error:", err);
+                statusText.innerText = "Upload failed. Please refresh and try again.";
+                statusText.classList.replace('text-amber-500', 'text-red-500');
+            }
+        });
+
+        // Render exactly one question per view pane state
+        function renderTargetQuestionPage() {
+            selectedChoice = null;
+            const currentItem = questionsList[activeIndex];
+            
+            document.getElementById('pageStepIndicator').innerText = `Question ${activeIndex + 1} of ${questionsList.length}`;
+            document.getElementById('displayPrompt').innerText = currentItem.prompt;
+            
+            const container = document.getElementById('optionsContainer');
+            container.innerHTML = '';
+
+            // Inject the A, B, C, D button choice patterns safely
+            Object.keys(currentItem.options).forEach((key) => {
+                container.innerHTML += `
+                    <button onclick="assignInternalChoice('${key}')" id="btn_opt_${key}" class="w-full text-left bg-gray-950/50 hover:bg-gray-800/80 border border-gray-800/60 rounded-xl p-5 font-medium transition-all duration-200 flex items-center space-x-4 group">
+                        <span class="shrink-0 w-8 h-8 rounded-full bg-gray-800 border border-gray-700/50 flex items-center justify-center text-sm font-mono text-gray-400 uppercase font-bold group-hover:bg-gray-700 group-hover:text-white transition-colors" id="dot_opt_${key}">${key}</span>
+                        <span class="text-gray-300 group-hover:text-white transition-colors leading-relaxed">${currentItem.options[key]}</span>
+                    </button>
+                `;
+            });
+        }
+
+        // Handle button highlights on click assignment
+        window.assignInternalChoice = function(key) {
+            // Clear prior design mutations
+            Object.keys(questionsList[activeIndex].options).forEach((k) => {
+                document.getElementById(`btn_opt_${k}`).className = "w-full text-left bg-gray-950/50 hover:bg-gray-800/80 border border-gray-800/60 rounded-xl p-5 font-medium transition-all duration-200 flex items-center space-x-4 group";
+                document.getElementById(`dot_opt_${k}`).className = "shrink-0 w-8 h-8 rounded-full bg-gray-800 border border-gray-700/50 flex items-center justify-center text-sm font-mono text-gray-400 uppercase font-bold group-hover:bg-gray-700 group-hover:text-white transition-colors";
+            });
+
+            // Apply selected highlight styles to target element block
+            document.getElementById(`btn_opt_${key}`).className = "w-full text-left bg-amber-900/20 border-amber-500/50 border rounded-xl p-5 font-medium transition-all duration-200 flex items-center space-x-4 shadow-[0_0_15px_rgba(245,158,11,0.1)]";
+            document.getElementById(`dot_opt_${key}`).className = "shrink-0 w-8 h-8 rounded-full bg-amber-500 text-gray-900 flex items-center justify-center text-sm font-mono font-bold uppercase shadow-lg shadow-amber-500/30";
+            selectedChoice = key;
+        }
+
+        // Process step mechanics and incremental scoring engine math
+        window.processNextIteration = async function() {
+            if(!selectedChoice) {
+                await showModal("Required Action", "You must commit an answer before navigating to the next page.", "warning");
+                return;
+            }
+
+            const currentItem = questionsList[activeIndex];
+            
+            // Save the detailed answer tracking
+            detailedAnswers.push({
+                prompt: currentItem.prompt,
+                selectedChoice: selectedChoice,
+                selectedText: currentItem.options[selectedChoice],
+                correctChoice: currentItem.correctAnswer,
+                correctText: currentItem.options[currentItem.correctAnswer],
+                isCorrect: (selectedChoice === currentItem.correctAnswer),
+                marksEarned: (selectedChoice === currentItem.correctAnswer) ? currentItem.weight : 0
+            });
+
+            // If choice matches key exactly, append question marks weight
+            if(selectedChoice === currentItem.correctAnswer) {
+                cumulativeRawScore += currentItem.weight;
+            }
+
+            activeIndex++;
+            if(activeIndex < questionsList.length) {
+                renderTargetQuestionPage();
+            } else {
+                terminateSession();
+            }
+        }
+
+        // Handle session final math calculations and cleanup updates
+        async function terminateSession() {
+            document.getElementById('questionWrapper').className = "hidden";
+            document.getElementById('scoreWrapper').className = "block";
+
+            // If the total raw score weight built dynamically by admin matches 0 fallback protection 
+            const finalExamMax = examTotalMaxPossible > 0 ? examTotalMaxPossible : 1; 
+            
+            // Formula conversion engine setup
+            const mathematicalConversion = (cumulativeRawScore / finalExamMax) * 20;
+            // Clean rounding calculation constraints for float safety
+            const finalScaledScore = Math.min(Math.max(mathematicalConversion, 0), 20).toFixed(2);
+
+            document.getElementById('rawScoreDisplay').innerText = `${cumulativeRawScore} / ${finalExamMax}`;
+            document.getElementById('scaledScoreDisplay').innerText = `${finalScaledScore} / 20.00%`;
+
+            try {
+                // Terminate session record state within tracking collections
+                await updateDoc(doc(db, "exam_sessions", encodeURIComponent(indexNumber)), {
+                    status: "completed",
+                    rawMark: cumulativeRawScore,
+                    scaledMarkPercent: parseFloat(finalScaledScore),
+                    detailedAnswers: detailedAnswers
+                });
+            } catch (err) {
+                console.error("Database status sync exception thrown: ", err);
+            }
+        }
+
+        window.onload = runEngineInitialization;
+    </script>
+</body>
+</html>
