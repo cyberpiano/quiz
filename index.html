@@ -67,7 +67,7 @@
 
             <div class="bg-amber-950/20 border border-amber-800/20 rounded-xl p-3.5 text-xs text-amber-200/70 flex items-start space-x-3">
                 <i class="fa-solid fa-shield-halved text-amber-500/80 mt-0.5 text-sm"></i>
-                <span><strong class="text-amber-400/90">Security:</strong> This portal monitors active sessions. Simultaneous multi-device logins will be blocked.</span>
+                <span><strong class="text-amber-400/90">Security:</strong> Only one active session per student allowed. Logging in from another device will close your previous session.</span>
             </div>
 
             <button type="submit" id="loginBtn" class="btn-shine w-full bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-yellow-500 text-white font-bold py-3.5 px-4 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-amber-600/20 text-sm tracking-wide">
@@ -195,20 +195,21 @@
                     return;
                 }
 
-                // Proxy check logic layer
+                // Session management - close previous session if it exists
                 const sessionRef = doc(db, "exam_sessions", encodeURIComponent(index));
                 const sessionSnap = await getDoc(sessionRef);
-                const existingToken = localStorage.getItem("exam_session_token");
 
+                // Close any existing previous session from other devices
                 if (sessionSnap.exists() && sessionSnap.data().status === "active") {
-                    if (sessionSnap.data().token !== existingToken) {
-                        setLoading(false);
-                        await showModal("Access Blocked", "Active exam session already running on another device. Multi-device proxying detected.", "error");
-                        return;
-                    }
+                    // Mark previous session as inactive
+                    await setDoc(sessionRef, {
+                        status: "inactive",
+                        token: null,
+                        closedAt: new Date()
+                    }, { merge: true });
                 }
 
-                // Register unique session token
+                // Register unique session token for this new login
                 const localSessionToken = Math.random().toString(36).substring(2, 15);
                 await setDoc(sessionRef, {
                     status: "active",
